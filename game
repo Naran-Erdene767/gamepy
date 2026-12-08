@@ -1,0 +1,112 @@
+import os
+import random
+
+import pygame
+
+score_file = "high_score.txt"
+if not os.path.isfile(score_file):
+    with open(score_file, "w", encoding="utf-8") as file:
+        file.write("0")
+
+with open(score_file, "r", encoding="utf-8") as file:
+    best_score = int(file.read())
+
+pygame.init()
+width = 540
+height = 640
+screen = pygame.display.set_mode((width, height))
+pygame.display.set_caption("Ball Dodge")
+clock = pygame.time.Clock()
+font = pygame.font.Font(None, 30)
+
+player = pygame.Rect(231, 590, 78, 20)
+radius = 14
+ball_x = random.randint(radius, width - radius)
+ball_y = 58
+score = 0
+game_over = False
+running = True
+
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                running = False
+            if event.key == pygame.K_r and game_over:
+                player.x = 231
+                ball_x = random.randint(radius, width - radius)
+                ball_y = 58
+                score = 0
+                game_over = False
+
+    if not game_over:
+        keys = pygame.key.get_pressed()
+        if keys[pygame.K_LEFT]:
+            player.x -= 7
+        if keys[pygame.K_RIGHT]:
+            player.x += 7
+        if player.left < 0:
+            player.left = 0
+        if player.right > width:
+            player.right = width
+
+        # // нь бүхэл хуваалт. 0–9 оноонд 0, 10–19 оноонд 1 гарна.
+        speed = 4 + score // 10
+        ball_y += speed
+
+        # Унасан замыг хамруулж шалгана. Ингэснээр хурдан бөмбөг алгасахгүй.
+        ball_path = pygame.Rect(
+            ball_x - radius, ball_y - speed - radius, 2 * radius, 2 * radius + speed
+        )
+        if player.colliderect(ball_path):
+            game_over = True
+
+        elif ball_y - radius >= height:
+            score += 1
+            ball_x = random.randint(radius, width - radius)
+            ball_y = 58
+
+            if score > best_score:
+                best_score = score
+                with open(score_file, "w", encoding="utf-8") as file:
+                    file.write(str(best_score))
+
+        # Background
+    screen.fill((20, 15, 45))
+
+    # Ball
+    pygame.draw.circle(screen, (255, 100, 100),
+                       (ball_x, ball_y), radius)
+
+    # Player
+    pygame.draw.rect(screen, (80, 180, 255),
+                     player, border_radius=10)
+
+    # Score panel
+    pygame.draw.rect(screen, (55, 35, 90),
+                     (0, 0, width, 72))
+
+    # Score
+    level = score // 10 + 1
+
+    scores = font.render(
+        f"Score: {score}   Best: {best_score}   Level: {level}",
+        True, (255, 255, 255)
+    )
+
+    screen.blit(scores, (20, 25))
+
+    # Game over
+    if game_over:
+        message = font.render(
+            "GAME OVER!  R: Restart  ESC: Quit",
+            True, (255, 120, 120)
+        )
+        screen.blit(message, (85, 280))
+
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
